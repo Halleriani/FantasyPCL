@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Fantasy Cricket League – Team Entry</title>
+<style>
+  :root {
+    --bg:#0b0b0e; --panel:#121218; --panel2:#171722; --muted:#a7a7b8; --text:#f4f4f8;
+    --ok:#22c55e; --bad:#ef4444; --accent:#7c3aed; --accent2:#6366f1;
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; background:linear-gradient(180deg,#0b0b0e 0%, #0e0e15 60%, #0b0b0e 100%); color:var(--text); font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif; }
+  header { background: radial-gradient(1200px 600px at 10% -20%, rgba(124,58,237,.25), transparent), radial-gradient(1000px 500px at 90% -10%, rgba(99,102,241,.2), transparent); padding: 36px 16px 24px; text-align:center; }
+  header h1 { margin:0; font-size: clamp(24px, 5vw, 38px); letter-spacing:.4px; }
+  header p { margin:8px 0 0; color:var(--muted); }
+  .wrap { max-width:980px; margin:0 auto; padding: 18px; }
+  .card { background:linear-gradient(180deg, var(--panel), var(--panel2)); border:1px solid #242432; border-radius:16px; padding:16px; box-shadow: 0 10px 30px rgba(0,0,0,.35); margin: 14px 0; }
+  h2 { margin:4px 0 10px; font-size: clamp(18px, 3.4vw, 22px); }
+  label { display:block; font-size:13px; color:#c8c8da; margin:10px 0 6px; }
+  input, select, button, textarea { width:100%; padding:12px 12px; border-radius:12px; border:1px solid #2a2a33; background:#0f0f14; color:var(--text); font-size:15px; }
+  select { min-width:240px; }
+  .row { display:flex; gap:16px; flex-wrap:wrap; }
+  .col { flex:1 1 260px; min-width:260px; }
+  .pill { display:inline-block; padding:6px 12px; border-radius:999px; background:#1e293b; font-size:12px; border:1px solid #2b3646; }
+  .ok { color:var(--ok);}
+  .bad { color:var(--bad);}
+  .btns { display:flex; gap:10px; flex-wrap:wrap; }
+  button.primary { background:linear-gradient(90deg, var(--accent), var(--accent2)); border:0; cursor:pointer; font-weight:600; }
+  button.secondary { background:#1f2937; border:1px solid #374151; cursor:pointer; }
+  .hint { color:var(--muted); font-size:12px; }
+  .status { margin-top:8px; min-height:20px; }
+  footer { text-align:center; color:var(--muted); font-size:12px; padding:18px; }
+</style>
+</head>
+<body>
+  <header>
+    <h1>Fantasy Cricket League – Team Entry</h1>
+    <p>Pick 6 unique players within the £40 budget. Submissions are emailed automatically to the organiser.</p>
+  </header>
+
+  <main class="wrap">
+    <section class="card">
+      <h2>1) Team details</h2>
+      <div class="row">
+        <div class="col">
+          <label>Manager Name</label>
+          <input id="manager" name="manager" placeholder="Your name" />
+        </div>
+        <div class="col">
+          <label>Team Name</label>
+          <input id="teamname" name="teamname" placeholder="e.g., Thunder Ducks" />
+        </div>
+        <div class="col">
+          <label>Contact Email</label>
+          <input id="contact_email" name="contact_email" type="email" placeholder="name@example.com" />
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>2) Choose your 6 players (≤ £40 total)</h2>
+      <div id="pickers" class="row"></div>
+      <div class="row" style="align-items:center; margin-top:8px;">
+        <div class="col">
+          <span class="pill">Budget used: <b id="budgetUsed">£0 / £40</b></span>
+          <span class="pill" id="budgetStatus">Pick 6 players</span>
+        </div>
+      </div>
+      <p class="hint" style="margin:6px 0 0;">Once a player is chosen, they’re disabled in the other dropdowns to prevent duplicates.</p>
+    </section>
+
+    <section class="card">
+      <h2>3) Submit</h2>
+      <p class="hint">This form posts to Web3Forms with the organiser's access key; no email app required.</p>
+
+      <!-- Web3Forms-compatible form (we submit by JS to keep the user on this page) -->
+      <form id="w3form" action="https://api.web3forms.com/submit" method="POST">
+        <!-- Access Key (inline as requested) -->
+        <input type="hidden" name="access_key" value="fa35e279-9f09-4b6e-b098-a0931eca44e3">
+
+        <!-- Web3Forms required fields -->
+        <input type="hidden" name="name" id="w3_name" value="">
+        <input type="hidden" name="email" id="w3_email" value="noreply@fantasy-cricket.local">
+        <input type="hidden" name="subject" id="w3_subject" value="">
+        <textarea name="message" id="w3_message" hidden></textarea>
+
+        <!-- Extra fields for convenience in the email -->
+        <input type="hidden" name="team_name" id="w3_team" value="">
+        <input type="hidden" name="players" id="w3_players" value="">
+        <input type="hidden" name="total_cost" id="w3_cost" value="">
+        <input type="hidden" name="budget_cap" value="£40">
+        <input type="checkbox" name="botcheck" class="hidden" style="display:none;">
+
+        <div class="btns" style="margin-top:10px;">
+          <button type="submit" class="primary" id="submitBtn" disabled>Submit Team</button>
+          <button type="button" class="secondary" id="copyBtn">Copy CSV Row</button>
+          <button type="button" class="secondary" id="resetBtn">Reset Form</button>
+        </div>
+      </form>
+      <div id="status" class="status"></div>
+      <p class="hint">If Submit is disabled, complete all fields and ensure budget ≤ £40 and no duplicates.</p>
+    </section>
+  </main>
+
+  <footer>© Fantasy Cricket League</footer>
+
+<script>
+const roster = [{"name": "Imran", "price": 10}, {"name": "Sarvesh", "price": 9}, {"name": "Pradheesh", "price": 9}, {"name": "Ahmed", "price": 9}, {"name": "Luff", "price": 8}, {"name": "Veeromsai", "price": 8}, {"name": "Henry", "price": 8}, {"name": "Sid S", "price": 8}, {"name": "Alif", "price": 7}, {"name": "Pete", "price": 7}, {"name": "Ed", "price": 7}, {"name": "Harrison", "price": 7}, {"name": "Lucas", "price": 7}, {"name": "Elliott", "price": 7}, {"name": "Nived", "price": 7}, {"name": "Arhum", "price": 6}, {"name": "Tommy", "price": 6}, {"name": "Monty", "price": 6}, {"name": "Josh", "price": 6}, {"name": "Evan", "price": 6}, {"name": "Ezaan", "price": 6}, {"name": "Aryan", "price": 5}, {"name": "Dhvip", "price": 5}, {"name": "Leo", "price": 5}, {"name": "Sanjay", "price": 5}, {"name": "Thomas", "price": 5}, {"name": "Aum", "price": 5}, {"name": "Krishna", "price": 5}, {"name": "Freddie", "price": 5}, {"name": "Ollie Schofield", "price": 5}, {"name": "Arush", "price": 4}, {"name": "Charles", "price": 4}, {"name": "Sid R", "price": 4}, {"name": "Milan", "price": 4}, {"name": "Jayden", "price": 4}, {"name": "Jude", "price": 4}, {"name": "Saish", "price": 4}, {"name": "Sam", "price": 4}, {"name": "Barnaby", "price": 3}, {"name": "Zahir", "price": 3}, {"name": "Bertie", "price": 3}, {"name": "Rafael", "price": 3}, {"name": "Shyamak", "price": 3}, {"name": "Tahmeed", "price": 2}, {"name": "Ted", "price": 2}, {"name": "Tristan", "price": 2}, {"name": "Ayat", "price": 2}, {"name": "Louie", "price": 2}];
+const BUDGET_CAP = 40;
+
+function byId(id) { return document.getElementById(id); }
+
+function buildPickers() {
+  const container = byId('pickers');
+  container.innerHTML = '';
+  for (let i=1;i<=6;i++) {
+    const col = document.createElement('div');
+    col.className = 'col';
+    const label = document.createElement('label');
+    label.textContent = 'Player ' + i;
+    const sel = document.createElement('select');
+    sel.className = 'player-select';
+    sel.id = 'p'+i;
+    sel.name = 'player'+i; // so values appear individually in email too
+
+    const blank = document.createElement('option');
+    blank.value = ''; blank.textContent = '-- choose --';
+    sel.appendChild(blank);
+    roster.forEach(p => {
+      const opt = document.createElement('option');
+      opt.value = p.name;
+      opt.textContent = p.name + ' (£' + p.price + ')';
+      sel.appendChild(opt);
+    });
+    sel.addEventListener('change', onChange);
+    col.appendChild(label);
+    col.appendChild(sel);
+    container.appendChild(col);
+  }
+  onChange();
+}
+
+function costOf(name) {
+  const p = roster.find(x => x.name === name);
+  return p ? Number(p.price) : 0;
+}
+
+function pickedPlayers() {
+  return Array.from(document.querySelectorAll('.player-select')).map(s => s.value).filter(Boolean);
+}
+
+function onChange() {
+  const sels = Array.from(document.querySelectorAll('.player-select'));
+  const chosen = new Set(pickedPlayers());
+  // Disable duplicates
+  sels.forEach(sel => {
+    Array.from(sel.options).forEach(opt => {
+      if (!opt.value) { opt.disabled = false; return; }
+      if (opt.value === sel.value) { opt.disabled = false; return; }
+      opt.disabled = chosen.has(opt.value);
+    });
+  });
+  // Budget + form validity
+  const used = pickedPlayers().reduce((acc, n) => acc + costOf(n), 0);
+  byId('budgetUsed').textContent = '£' + used + ' / £' + BUDGET_CAP;
+  const sixPicked = pickedPlayers().length === 6;
+  const uniqueOK = (new Set(pickedPlayers())).size === pickedPlayers().length;
+  const budgetOK = used <= BUDGET_CAP;
+  const status = byId('budgetStatus');
+  let ok = false;
+  if (!sixPicked) { status.textContent = 'Pick 6 players'; status.className = 'pill'; }
+  else if (!uniqueOK) { status.textContent = 'Duplicate detected'; status.className = 'pill bad'; }
+  else if (!budgetOK) { status.textContent = 'Over budget'; status.className = 'pill bad'; }
+  else { status.textContent = 'OK'; status.className = 'pill ok'; ok = true; }
+
+  const manager = byId('manager').value.trim();
+  const teamname = byId('teamname').value.trim();
+  const email = byId('contact_email').value.trim();
+  ok = ok && !!manager && !!teamname && !!email;
+  byId('submitBtn').disabled = !ok;
+}
+
+['manager','teamname','contact_email'].forEach(id => byId(id).addEventListener('input', onChange));
+
+function validateFinal() {
+  const manager = byId('manager').value.trim();
+  const teamname = byId('teamname').value.trim();
+  const email = byId('contact_email').value.trim();
+  const players = pickedPlayers();
+  const used = players.reduce((acc, n) => acc + costOf(n), 0);
+  if (!manager) return 'Please enter a manager name.';
+  if (!teamname) return 'Please enter a team name.';
+  if (!email) return 'Please enter a contact email.';
+  if (players.length !== 6) return 'Please pick exactly 6 players.';
+  if ((new Set(players)).size < 6) return 'Each player can only be picked once.';
+  if (used > BUDGET_CAP) return 'Team is over the £' + BUDGET_CAP + ' budget.';
+  return null;
+}
+
+function makePayload() {
+  const manager = byId('manager').value.trim();
+  const teamname = byId('teamname').value.trim();
+  const email = byId('contact_email').value.trim();
+  const players = pickedPlayers();
+  const used = players.reduce((acc, n) => acc + costOf(n), 0);
+  const items = players.map(n => ({ name:n, price: costOf(n) }));
+  return {
+    manager, teamname, email, players, items,
+    total_cost: used, budget_cap: BUDGET_CAP,
+    timestamp: new Date().toISOString()
+  };
+}
+
+function payloadAsCSVRow(p) {
+  const fields = [p.teamname, p.manager, ...p.players];
+  return fields.map(v => ('"'+String(v).replaceAll('"','""')+'"')).join(',');
+}
+
+function emailSubject(p) {
+  return "Fantasy Cricket League – Team Submission – " + p.manager + ": " + p.teamname;
+}
+function emailBody(p) {
+  const lines = [];
+  lines.push("Fantasy Cricket League – Team Submission");
+  lines.push("Manager: " + p.manager);
+  lines.push("Team: " + p.teamname);
+  lines.push("Contact Email: " + p.email);
+  lines.push("");
+  lines.push("Players (with prices):");
+  p.items.forEach((it, i) => lines.push("  " + (i+1) + ". " + it.name + " (£" + it.price + ")"));
+  lines.push("");
+  lines.push("Total cost: £" + p.total_cost + " (cap £" + p.budget_cap + ")");
+  lines.push("CSV Row (Team Name, Manager, P1..P6):");
+  lines.push(payloadAsCSVRow(p));
+  lines.push("");
+  lines.push("Timestamp: " + p.timestamp);
+  return lines.join("\n");
+}
+
+function setStatus(msg, ok=true) {
+  const el = byId('status');
+  el.textContent = msg;
+  el.style.color = ok ? 'var(--ok)' : 'var(--bad)';
+}
+
+byId('w3form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const err = validateFinal();
+  if (err) { setStatus(err, false); return; }
+  const p = makePayload();
+
+  // Fill Web3Forms fields
+  byId('w3_name').value = p.manager;
+  byId('w3_email').value = p.email; // use entrant's contact email
+  byId('w3_subject').value = emailSubject(p);
+  byId('w3_message').value = emailBody(p);
+  byId('w3_team').value = p.teamname;
+  byId('w3_players').value = p.players.join(', ');
+  byId('w3_cost').value = '£' + p.total_cost;
+
+  // Submit via fetch to avoid leaving the page
+  const form = e.target;
+  const formData = new FormData(form);
+  try {
+    const resp = await fetch(form.action, { method: 'POST', body: formData });
+    const data = await resp.json();
+    if (data.success) {
+      setStatus('Submitted! You should receive the email shortly.', true);
+      form.reset();
+      document.querySelectorAll('.player-select').forEach(s => s.value='');
+      onChange();
+    } else {
+      setStatus('Submission failed: ' + (data.message || 'unknown error'), false);
+    }
+  } catch (err) {
+    setStatus('Network error: ' + err.message, false);
+  }
+});
+
+byId('copyBtn').addEventListener('click', async () => {
+  const p = makePayload();
+  const text = emailSubject(p) + "\n\n" + emailBody(p);
+  try { await navigator.clipboard.writeText(text); setStatus('Copied summary + CSV row to clipboard.', true); }
+  catch(e) { setStatus('Copy failed. Select and copy manually.', false); }
+});
+
+byId('resetBtn').addEventListener('click', () => {
+  byId('manager').value = '';
+  byId('teamname').value = '';
+  byId('contact_email').value = '';
+  document.querySelectorAll('.player-select').forEach(s => s.value='');
+  onChange();
+  setStatus('', true);
+});
+
+document.addEventListener('input', (e) => {
+  if (['manager','teamname','contact_email'].includes(e.target.id)) onChange();
+});
+
+// Init UI
+buildPickers();
+</script>
+</body>
+</html>
